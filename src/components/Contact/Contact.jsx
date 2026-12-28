@@ -42,21 +42,38 @@ export const Contact = () => {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  // Magnetic CTA button state
-  const magneticBtnRef = useRef(null);
+  // Magnetic CTA button state (pointer events on STATIC outer zone, never moving button)
+  const magneticZoneRef = useRef(null);
+  const magneticRectRef = useRef(null);
   const [magneticPos, setMagneticPos] = useState({ x: 0, y: 0 });
 
+  const canUseMagnetic = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const handleMagneticEnter = () => {
+    if (!canUseMagnetic() || !magneticZoneRef.current) return;
+    magneticRectRef.current = magneticZoneRef.current.getBoundingClientRect();
+  };
+
   const handleMagneticMove = (e) => {
-    if (!magneticBtnRef.current) return;
-    const rect = magneticBtnRef.current.getBoundingClientRect();
+    if (!canUseMagnetic() || !magneticZoneRef.current) return;
+    const rect = magneticRectRef.current || magneticZoneRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const deltaX = (e.clientX - centerX) * 0.35;
-    const deltaY = (e.clientY - centerY) * 0.35;
+    const maxPull = 10;
+    const deltaX = Math.max(-maxPull, Math.min(maxPull, (e.clientX - centerX) * 0.25));
+    const deltaY = Math.max(-maxPull, Math.min(maxPull, (e.clientY - centerY) * 0.25));
     setMagneticPos({ x: deltaX, y: deltaY });
   };
 
-  const handleMagneticLeave = () => {
+  const handleMagneticLeave = (e) => {
+    if (magneticZoneRef.current && e.relatedTarget instanceof Node && magneticZoneRef.current.contains(e.relatedTarget)) {
+      return;
+    }
+    magneticRectRef.current = null;
     setMagneticPos({ x: 0, y: 0 });
   };
 
@@ -467,28 +484,33 @@ export const Contact = () => {
                       )}
                     </div>
 
-                    {/* Submit Magnetic CTA Button */}
+                    {/* Submit Magnetic CTA Button (static outer zone prevents edge jitter) */}
                     <div className="form-action-area">
-                      <motion.button
-                        ref={magneticBtnRef}
-                        type="submit"
-                        disabled={isSubmitting || cooldown > 0}
-                        onMouseMove={handleMagneticMove}
-                        onMouseLeave={handleMagneticLeave}
-                        animate={{ x: magneticPos.x, y: magneticPos.y }}
-                        transition={{ type: 'spring', stiffness: 250, damping: 20 }}
-                        className="btn-magnetic-submit"
-                        aria-label="Send Message"
+                      <div
+                        ref={magneticZoneRef}
+                        className="magnetic-btn-zone"
+                        onPointerEnter={handleMagneticEnter}
+                        onPointerMove={handleMagneticMove}
+                        onPointerLeave={handleMagneticLeave}
                       >
-                        <span>
-                          {isSubmitting
-                            ? 'SENDING...'
-                            : cooldown > 0
-                            ? `PLEASE WAIT (${cooldown}s)`
-                            : 'SEND MESSAGE'}
-                        </span>
-                        <ArrowRightIcon size={18} />
-                      </motion.button>
+                        <motion.button
+                          type="submit"
+                          disabled={isSubmitting || cooldown > 0}
+                          animate={{ x: magneticPos.x, y: magneticPos.y }}
+                          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+                          className="btn-magnetic-submit"
+                          aria-label="Send Message"
+                        >
+                          <span>
+                            {isSubmitting
+                              ? 'SENDING...'
+                              : cooldown > 0
+                              ? `PLEASE WAIT (${cooldown}s)`
+                              : 'SEND MESSAGE'}
+                          </span>
+                          <ArrowRightIcon size={18} />
+                        </motion.button>
+                      </div>
                     </div>
                   </form>
                 )}

@@ -76,8 +76,8 @@ export const CustomCursor = () => {
           y: mousePosition.y - (isHovering ? 26 : 14),
           width: isHovering ? 52 : 28,
           height: isHovering ? 52 : 28,
-          borderColor: isHovering ? 'var(--accent)' : 'rgba(198, 255, 61, 0.4)',
-          backgroundColor: isHovering ? 'var(--accent-dim)' : 'transparent'
+          borderColor: isHovering ? 'var(--accent)' : 'var(--cursor-ring-border)',
+          backgroundColor: isHovering ? 'var(--accent-soft)' : 'transparent'
         }}
         transition={{ type: 'spring', damping: 26, stiffness: 280, mass: 0.2 }}
       />

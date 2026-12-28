@@ -100,7 +100,7 @@ function App() {
         {/* 4-step engineering process (Plan, Code, Test, Deploy) */}
         <Process />
 
-        {/* Technical arsenal cards with 3D tilt & lime border glow */}
+        {/* Technical arsenal cards with 3D tilt & palette border highlight */}
         <Skills />
 
         {/* Projects */}

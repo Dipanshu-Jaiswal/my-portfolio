@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-// 1. StudyNotion: Course Progress Filling & Lecture Tracker (Lime Accent)
+// 1. StudyNotion: Course Progress Filling & Lecture Tracker (Beige/Teal Accent)
 export const StudyNotionMotion = () => {
   return (
     <div className="signature-motion-box studynotion-preview">
@@ -50,15 +50,15 @@ export const SadakSaathiMotion = () => {
           <path
             d="M 20 65 Q 85 10, 145 45 T 240 20"
             fill="none"
-            stroke="rgba(255, 255, 255, 0.15)"
+            stroke="var(--stage-border)"
             strokeWidth="3.5"
             strokeLinecap="round"
           />
-          {/* Active Navigation Line in Electric Lime */}
+          {/* Active Navigation Line in Beige */}
           <motion.path
             d="M 20 65 Q 85 10, 145 45 T 240 20"
             fill="none"
-            stroke="var(--accent)"
+            stroke="var(--stage-accent)"
             strokeWidth="3.5"
             strokeLinecap="round"
             strokeDasharray="6 6"
@@ -66,15 +66,15 @@ export const SadakSaathiMotion = () => {
             transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
           />
           {/* Start Point */}
-          <circle cx="20" cy="65" r="4.5" fill="#FFFFFF" />
+          <circle cx="20" cy="65" r="4.5" fill="var(--stage-text)" />
           {/* Destination Pin */}
-          <circle cx="240" cy="20" r="6" fill="var(--accent)" />
+          <circle cx="240" cy="20" r="6" fill="var(--stage-teal)" stroke="var(--stage-accent)" strokeWidth="1.5" />
           <motion.circle
             cx="240"
             cy="20"
             r="12"
             fill="none"
-            stroke="var(--accent)"
+            stroke="var(--stage-accent)"
             strokeWidth="1.5"
             animate={{ scale: [1, 1.8], opacity: [1, 0] }}
             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut' }}
@@ -150,9 +150,9 @@ export const IoTRadarMotion = () => {
         {/* Sweep beam */}
         <div className="radar-sweep-beam" />
 
-        {/* Target blips in Electric Lime */}
-        <div className="radar-blip radar-blip-1" />
-        <div className="radar-blip radar-blip-2" />
+        {/* Target blips: distinct shapes (circle & diamond) in teal/beige on ink */}
+        <div className="radar-blip radar-blip-1" title="Primary target" />
+        <div className="radar-blip radar-blip-2" title="Secondary target" />
 
         <div className="radar-telemetry">
           <span>Angle: 114°</span>

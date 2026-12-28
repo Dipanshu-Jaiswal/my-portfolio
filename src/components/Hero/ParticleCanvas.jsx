@@ -36,6 +36,15 @@ export const ParticleCanvas = () => {
       alpha: Math.random() * 0.4 + 0.15
     }));
 
+    const getDustRgb = () =>
+      getComputedStyle(document.documentElement).getPropertyValue('--scene-dust-rgb').trim() || '232, 220, 196';
+
+    let dustRgb = getDustRgb();
+    const themeObserver = new MutationObserver(() => {
+      dustRgb = getDustRgb();
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
@@ -50,7 +59,7 @@ export const ParticleCanvas = () => {
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(99, 102, 241, ${0.15 * (1 - dist / 120)})`;
+            ctx.strokeStyle = `rgba(${dustRgb}, ${0.16 * (1 - dist / 120)})`;
             ctx.lineWidth = 0.8;
             ctx.stroke();
           }
@@ -69,7 +78,7 @@ export const ParticleCanvas = () => {
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(99, 102, 241, ${p.alpha})`;
+        ctx.fillStyle = `rgba(${dustRgb}, ${p.alpha})`;
         ctx.fill();
       });
 
@@ -79,6 +88,7 @@ export const ParticleCanvas = () => {
     render();
 
     return () => {
+      themeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animationFrameId);
     };

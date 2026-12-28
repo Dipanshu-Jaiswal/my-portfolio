@@ -60,31 +60,33 @@ export const Process = () => {
             return (
               <motion.div
                 key={step.num}
-                className={`process-card ${isActive ? 'card-active' : ''}`}
-                onMouseEnter={() => setActiveStep(idx)}
+                className="process-card-slot"
+                onPointerEnter={() => setActiveStep(idx)}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.5, delay: idx * 0.12 }}
               >
-                <div className="process-card-top">
-                  <span className="process-step-num">{step.num}</span>
-                  <span className="process-step-tag">{step.tag}</span>
-                </div>
+                <div className={`process-card ${isActive ? 'card-active' : ''}`}>
+                  <div className="process-card-top">
+                    <span className="process-step-num">{step.num}</span>
+                    <span className="process-step-tag">{step.tag}</span>
+                  </div>
 
-                <h3 className="process-step-title">{step.title}</h3>
-                <p className="process-step-desc">{step.description}</p>
+                  <h3 className="process-step-title">{step.title}</h3>
+                  <p className="process-step-desc">{step.description}</p>
 
-                <div className="process-deliverables-list">
-                  <span className="deliverables-heading">DELIVERABLES:</span>
-                  <ul>
-                    {step.deliverables.map((item, dIdx) => (
-                      <li key={dIdx}>
-                        <span className="deliverable-bullet">▸</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="process-deliverables-list">
+                    <span className="deliverables-heading">DELIVERABLES:</span>
+                    <ul>
+                      {step.deliverables.map((item, dIdx) => (
+                        <li key={dIdx}>
+                          <span className="deliverable-bullet">▸</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </motion.div>
             );

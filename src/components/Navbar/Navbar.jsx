@@ -69,7 +69,7 @@ export const Navbar = ({ sections, activeSection, onNavigate, theme, toggleTheme
         className={`site-header ${isScrolled ? 'scrolled' : ''} ${isHidden ? 'navbar-hidden' : ''}`}
       >
         <nav className="nav-container" aria-label="Main Navigation">
-          {/* Brand Logo with Electric Lime Accent */}
+          {/* Brand Logo with Deep Green / Beige Accent */}
           <a
             href="#home"
             onClick={(e) => handleNavClick(e, 'home')}

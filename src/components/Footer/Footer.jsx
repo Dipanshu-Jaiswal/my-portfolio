@@ -1,10 +1,154 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowUpIcon, GithubIcon, LinkedinIcon, MailIcon } from '../Common/Icons';
 import { personalInfo } from '../../data/skills';
 import { getLenis } from '../../hooks/useLenis';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+
+const FULL_NAME = 'DIPANSHU JAISWAL';
+const FIRST_NAME = 'DIPANSHU';
+const LAST_NAME = 'JAISWAL';
+const REF_FONT_SIZE = 100;
+
+function getLetterClass(index, activeIndex) {
+  if (activeIndex === null) return '';
+  const dist = Math.abs(index - activeIndex);
+  if (dist === 0) return 'is-hovered';
+  if (dist === 1) return 'is-neighbor-1';
+  if (dist === 2) return 'is-neighbor-2';
+  return '';
+}
 
 export const Footer = () => {
+  const prefersReducedMotion = useReducedMotion();
+  const wrapRef = useRef(null);
+  const line1Ref = useRef(null);
+  const line2Ref = useRef(null);
+  const waveTimersRef = useRef([]);
+  const hasPlayedWaveRef = useRef(false);
+
+  const [isMobileStacked, setIsMobileStacked] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  const [lineSizes, setLineSizes] = useState({ line1: 96, line2: 96 });
+  const [activeIndex, setActiveIndex] = useState(null);
+
+  const measureAndFit = useCallback(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+
+    const stacked = window.innerWidth < 640;
+    setIsMobileStacked(stacked);
+
+    const availableWidth = wrap.clientWidth;
+    if (availableWidth <= 0) return;
+
+    const fitElement = (el) => {
+      if (!el) return REF_FONT_SIZE;
+      const prevSize = el.style.fontSize;
+      const prevWidth = el.style.width;
+      el.style.width = 'auto';
+      el.style.display = 'inline-block';
+      el.style.fontSize = `${REF_FONT_SIZE}px`;
+      const measured = el.getBoundingClientRect().width;
+      el.style.width = prevWidth;
+      el.style.display = 'block';
+      el.style.fontSize = prevSize;
+      if (measured <= 0) return REF_FONT_SIZE;
+      // Slight 0.992 safety factor prevents sub-pixel right-edge clipping
+      return Math.max(16, (availableWidth / measured) * REF_FONT_SIZE * 0.992);
+    };
+
+    if (stacked) {
+      const s1 = fitElement(line1Ref.current);
+      const s2 = fitElement(line2Ref.current);
+      setLineSizes({ line1: s1, line2: s2 });
+    } else {
+      const s1 = fitElement(line1Ref.current);
+      setLineSizes({ line1: s1, line2: s1 });
+    }
+  }, []);
+
+  useEffect(() => {
+    measureAndFit();
+
+    const wrap = wrapRef.current;
+    let ro;
+    if (wrap && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => measureAndFit());
+      ro.observe(wrap);
+    }
+
+    const handleResize = () => measureAndFit();
+    window.addEventListener('resize', handleResize);
+
+    let cancelled = false;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) measureAndFit();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', handleResize);
+      if (ro) ro.disconnect();
+    };
+  }, [measureAndFit, isMobileStacked]);
+
+  // One-time slow wave on touch devices when scrolled into view
+  useEffect(() => {
+    if (prefersReducedMotion || hasPlayedWaveRef.current) return;
+    const isTouch =
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        window.matchMedia('(pointer: coarse)').matches);
+    if (!isTouch) return;
+
+    const wrap = wrapRef.current;
+    if (!wrap || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || hasPlayedWaveRef.current) return;
+        hasPlayedWaveRef.current = true;
+        observer.disconnect();
+
+        const total = FULL_NAME.length;
+        for (let i = 0; i < total; i++) {
+          const timer = setTimeout(() => setActiveIndex(i), i * 85);
+          waveTimersRef.current.push(timer);
+        }
+        const clearTimer = setTimeout(() => setActiveIndex(null), total * 85 + 450);
+        waveTimersRef.current.push(clearTimer);
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(wrap);
+
+    return () => {
+      observer.disconnect();
+      waveTimersRef.current.forEach((t) => clearTimeout(t));
+      waveTimersRef.current = [];
+    };
+  }, [prefersReducedMotion]);
+
+  const handleLetterEnter = (idx) => {
+    if (prefersReducedMotion) return;
+    setActiveIndex(idx);
+  };
+
+  const handleLetterLeave = () => {
+    if (prefersReducedMotion) return;
+    setActiveIndex(null);
+  };
+
+  const handleLetterTap = (idx) => {
+    if (prefersReducedMotion) return;
+    setActiveIndex((prev) => (prev === idx ? null : idx));
+  };
+
   const scrollToTop = () => {
     const lenis = getLenis();
     if (lenis) {
@@ -17,13 +161,65 @@ export const Footer = () => {
     }
   };
 
+  const renderLetters = (text, offset = 0) =>
+    text.split('').map((char, i) => {
+      const globalIdx = offset + i;
+      const isSpace = char === ' ';
+      const stateClass = prefersReducedMotion ? '' : getLetterClass(globalIdx, activeIndex);
+      return (
+        <span
+          key={`${offset}-${i}`}
+          className={`footer-wordmark-slot${isSpace ? ' is-space' : ''}`}
+          aria-hidden="true"
+          onPointerEnter={isSpace ? undefined : () => handleLetterEnter(globalIdx)}
+          onClick={isSpace ? undefined : () => handleLetterTap(globalIdx)}
+        >
+          <span
+            className={`footer-wordmark-letter${isSpace ? ' is-space' : ''}${stateClass ? ` ${stateClass}` : ''}`}
+          >
+            {isSpace ? '\u00A0' : char}
+          </span>
+        </span>
+      );
+    });
+
   return (
     <footer className="site-footer">
       <div className="container footer-container">
-        {/* Giant Outlined Typography (Devix / Xfolio signature element) */}
-        <div className="footer-giant-brand-wrap" aria-hidden="true">
+        {/* Giant Full-Width Interactive Filled Wordmark */}
+        <div
+          ref={wrapRef}
+          className="footer-giant-brand-wrap"
+          aria-label={FULL_NAME}
+          onMouseLeave={handleLetterLeave}
+        >
           <h2 className="footer-giant-text">
-            <span>DIPANSHU</span> <span>JAISWAL</span>
+            {isMobileStacked ? (
+              <>
+                <span
+                  ref={line1Ref}
+                  className="footer-wordmark-line"
+                  style={{ fontSize: `${lineSizes.line1}px` }}
+                >
+                  {renderLetters(FIRST_NAME, 0)}
+                </span>
+                <span
+                  ref={line2Ref}
+                  className="footer-wordmark-line"
+                  style={{ fontSize: `${lineSizes.line2}px` }}
+                >
+                  {renderLetters(LAST_NAME, FIRST_NAME.length + 1)}
+                </span>
+              </>
+            ) : (
+              <span
+                ref={line1Ref}
+                className="footer-wordmark-line"
+                style={{ fontSize: `${lineSizes.line1}px` }}
+              >
+                {renderLetters(FULL_NAME, 0)}
+              </span>
+            )}
           </h2>
         </div>
 
@@ -68,19 +264,20 @@ export const Footer = () => {
             </a>
           </div>
 
-          {/* Back to top magnetic pill */}
-          <motion.button
+          {/* Back to top pill (static outer button, inner label/icon lifts smoothly) */}
+          <button
+            type="button"
             onClick={scrollToTop}
             className="footer-back-to-top"
             aria-label="Scroll back to top of the page"
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.96 }}
           >
-            <span>BACK TO TOP</span>
-            <div className="top-arrow-circle">
-              <ArrowUpIcon size={16} />
-            </div>
-          </motion.button>
+            <span className="footer-back-to-top-inner">
+              <span>BACK TO TOP</span>
+              <span className="top-arrow-circle">
+                <ArrowUpIcon size={16} />
+              </span>
+            </span>
+          </button>
         </div>
 
         <div className="footer-divider-line" />
