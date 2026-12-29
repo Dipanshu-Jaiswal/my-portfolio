@@ -177,7 +177,7 @@ export const Hero = ({ onOpenResume, onNavigate }) => {
               <div className="profile-image-mask">
                 {!imgError ? (
                   <img
-                    src="/images/profilePhoto.jpeg"
+                    src="/images/myProfile.png"
                     alt="Dipanshu Jaiswal"
                     className="profile-img"
                     width="340"

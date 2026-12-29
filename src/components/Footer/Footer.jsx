@@ -32,68 +32,96 @@ export const Footer = () => {
   const [lineSizes, setLineSizes] = useState({ line1: 96, line2: 96 });
   const [activeIndex, setActiveIndex] = useState(null);
 
-  const measureAndFit = useCallback(() => {
+  const lastWidthRef = useRef(0);
+  const rafRef = useRef(null);
+
+  const measureAndFit = useCallback((force = false) => {
     const wrap = wrapRef.current;
     if (!wrap) return;
 
-    const stacked = window.innerWidth < 640;
-    setIsMobileStacked(stacked);
-
     const availableWidth = wrap.clientWidth;
     if (availableWidth <= 0) return;
+
+    // Ignore height-only ResizeObserver notifications to avoid feedback loops
+    if (!force && Math.abs(availableWidth - lastWidthRef.current) < 1) return;
+    lastWidthRef.current = availableWidth;
+
+    const stacked = window.innerWidth < 640;
+    setIsMobileStacked((prev) => (prev === stacked ? prev : stacked));
 
     const fitElement = (el) => {
       if (!el) return REF_FONT_SIZE;
       const prevSize = el.style.fontSize;
       const prevWidth = el.style.width;
+      const prevDisplay = el.style.display;
       el.style.width = 'auto';
       el.style.display = 'inline-block';
       el.style.fontSize = `${REF_FONT_SIZE}px`;
       const measured = el.getBoundingClientRect().width;
       el.style.width = prevWidth;
-      el.style.display = 'block';
+      el.style.display = prevDisplay;
       el.style.fontSize = prevSize;
       if (measured <= 0) return REF_FONT_SIZE;
       // Slight 0.992 safety factor prevents sub-pixel right-edge clipping
       return Math.max(16, (availableWidth / measured) * REF_FONT_SIZE * 0.992);
     };
 
-    if (stacked) {
-      const s1 = fitElement(line1Ref.current);
-      const s2 = fitElement(line2Ref.current);
-      setLineSizes({ line1: s1, line2: s2 });
-    } else {
-      const s1 = fitElement(line1Ref.current);
-      setLineSizes({ line1: s1, line2: s1 });
-    }
+    const nextSizes = stacked
+      ? { line1: fitElement(line1Ref.current), line2: fitElement(line2Ref.current) }
+      : (() => {
+          const s1 = fitElement(line1Ref.current);
+          return { line1: s1, line2: s1 };
+        })();
+
+    setLineSizes((prev) => {
+      if (
+        Math.abs(prev.line1 - nextSizes.line1) < 0.5 &&
+        Math.abs(prev.line2 - nextSizes.line2) < 0.5
+      ) {
+        return prev;
+      }
+      return nextSizes;
+    });
   }, []);
 
+  const scheduleMeasure = useCallback((force = false) => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      measureAndFit(force);
+    });
+  }, [measureAndFit]);
+
   useEffect(() => {
-    measureAndFit();
+    scheduleMeasure(true);
 
     const wrap = wrapRef.current;
     let ro;
     if (wrap && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => measureAndFit());
+      ro = new ResizeObserver(() => scheduleMeasure(false));
       ro.observe(wrap);
     }
 
-    const handleResize = () => measureAndFit();
+    const handleResize = () => scheduleMeasure(false);
     window.addEventListener('resize', handleResize);
 
     let cancelled = false;
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) measureAndFit();
+        if (!cancelled) scheduleMeasure(true);
       });
     }
 
     return () => {
       cancelled = true;
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       window.removeEventListener('resize', handleResize);
       if (ro) ro.disconnect();
     };
-  }, [measureAndFit, isMobileStacked]);
+  }, [scheduleMeasure, isMobileStacked]);
 
   // One-time slow wave on touch devices when scrolled into view
   useEffect(() => {
