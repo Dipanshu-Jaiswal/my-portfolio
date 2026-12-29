@@ -188,7 +188,7 @@ export const Hero = ({ onOpenResume, onNavigate }) => {
                 ) : (
                   <div
                     className="profile-placeholder-box"
-                    title="Add your photo to /public/images/profile.jpg"
+                    title="Add your photo to /public/images/myProfile.png"
                   >
                     <span className="profile-monogram-initials">DJ</span>
                     <span className="profile-placeholder-name">Dipanshu Jaiswal</span>

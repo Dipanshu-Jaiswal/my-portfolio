@@ -67,7 +67,7 @@ export const ResumeModal = ({ isOpen, onClose, resumeUrl = '/resume/Dipanshu_Res
 
           <div className="resume-modal-body">
             <iframe
-              src={`${resumeUrl}#toolbar=0`}
+              src={`${resumeUrl}#toolbar=0&navpanes=0&view=FitH`}
               title="Dipanshu Jaiswal Resume"
               className="pdf-iframe"
             />
